@@ -1,5 +1,16 @@
 # Changelog
 
+## Unreleased
+
+### Benchmarks
+
+- The Apache comparison now passes both implementations the identical prebuilt quantile
+  tuple. The timed Apache loop previously rebuilt `list(QS)` on every call, overstating
+  the query-speed advantage published for 3.2.0 (1.493×, and 1.52×–1.58× in the matrix).
+  Re-measured on GitHub's Ubuntu 24.04 runner: **1.365×** focused, **1.27×–1.37×** across
+  the matrix. README and `docs/native.md` figures are updated; ingestion and merge
+  results are unaffected by this fix and were refreshed from the same runs.
+
 ## 3.2.3
 
 ### Packaging

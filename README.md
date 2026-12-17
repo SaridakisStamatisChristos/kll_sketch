@@ -63,7 +63,7 @@ project scope differ. This compact table is for orientation, not a performance c
 | Mergeable sketches | Yes | Yes |
 | Python package scope | Focused KLL implementation | Broader sketch library that includes KLL |
 | Canonical runtime path | Pure Python with zero runtime dependencies | Compiled `datasketches` package |
-| Native acceleration | Optional C++17/SIMD backend | Native code supplied through the package |
+| Native acceleration | C++17/SIMD backend, prebuilt PyPI wheels for mainstream platforms | Native code supplied through the package |
 | Explicit reproducibility contract | User-supplied seed with deterministic semantics | Not evaluated here |
 | Serialization | Versioned KLL1/KLL2 support | Separate Apache format; wire compatibility is not claimed |
 
@@ -235,20 +235,25 @@ use public APIs, identical input arrays/`k`, repeated paired trials, and pinned 
 versions. **Every number below is a characterization of the stated GitHub-hosted runner
 and workload—not a portable performance guarantee.**
 
-Retained focused gate: Ubuntu 24.04 GitHub-hosted runner, CPython 3.13.15,
-Apache DataSketches 5.2.0, `N=250,000`, `k=200`, seven distributions, eight merge shards:
+Focused gate: Ubuntu 24.04 GitHub-hosted runner, CPython 3.13.18, Apache DataSketches
+5.2.0, `N=250,000`, `k=200`, seven distributions, eight merge shards (kll-sketch 3.2.3,
+[run 50134394819](https://github.com/SaridakisStamatisChristos/kll_sketch/actions/runs/50134394819)):
 
-| Metric | kll-sketch 3.2 native | Apache KLL | Relative result |
+| Metric | kll-sketch 3.2.3 native | Apache KLL | Relative result |
 | --- | ---: | ---: | ---: |
-| Geometric-mean bulk ingestion | 30.81 M updates/s | 29.62 M updates/s | **1.040×** |
-| Repeated batched quantile query | 0.362 µs | 0.541 µs | **1.493× speed** |
-| Repeated 8-way merge | 43.92 µs | 47.86 µs | **1.090× speed** |
+| Geometric-mean bulk ingestion | 39.48 M updates/s | 38.36 M updates/s | **1.029×** |
+| Repeated batched quantile query | 0.249 µs | 0.340 µs | **1.365× speed** |
+| Repeated 8-way merge | 33.53 µs | 36.48 µs | **1.088× speed** |
 | Serialized bytes | 4,933 | 4,864 | Apache ~1.4% smaller |
+
+Both implementations receive the identical, prebuilt quantile tuple in the timed query
+loop. Before 3.2.3 the benchmark rebuilt Apache's query list on every call, which
+inflated the published query ratio (1.493×); the figures above replace it.
 
 A separate fresh-destination gate amplified each measurement over 128 destinations and
 alternated implementation order over 31 paired trials:
 
-| Metric | kll-sketch 3.2 native | Apache KLL |
+| Metric | kll-sketch 3.2 native (merge path unchanged in 3.2.3) | Apache KLL |
 | --- | ---: | ---: |
 | Median fresh 8-way merge | **32.61 µs** | 34.31 µs |
 | Paired trials won | **30 / 31** | 1 / 31 |
@@ -256,35 +261,36 @@ alternated implementation order over 31 paired trials:
 
 ### Multi-`N` / multi-`k` release matrix
 
-A broader release-candidate run on Ubuntu 24.04 / CPython 3.13.15 with
-NumPy 2.5.2 and Apache DataSketches 5.2.0 swept `N={50k,250k,1m}` and
-`k={100,200,400,800}` over uniform, normal, and duplicate-heavy inputs (three paired
-trials per cell):
+A broader run on Ubuntu 24.04 / CPython 3.13.18 with NumPy 2.5.2 and Apache
+DataSketches 5.2.0 (kll-sketch 3.2.3,
+[run 50134411571](https://github.com/SaridakisStamatisChristos/kll_sketch/actions/runs/50134411571))
+swept `N={50k,250k,1m}` and `k={100,200,400,800}` over uniform, normal, and
+duplicate-heavy inputs (three paired trials per cell):
 
-- ingestion was faster in **9/12** `(N, k)` cells; the other three were near parity,
-  with ratios of 0.983×–0.998× Apache;
-- repeated batched quantile queries were faster in **12/12** cells, by approximately
-  **1.52×–1.58×**;
-- median serialized footprint across the tested distributions stayed within roughly
-  **-3.0% to +2.5%** of Apache, depending on the cell;
-- observed rank error was mixed across cells, as expected for stochastic sketches; the
-  matrix is not evidence of universal accuracy dominance by either implementation.
+- ingestion was faster in **9/12** `(N, k)` cells (up to 1.109×); the other three were
+  0.963×–0.997× Apache;
+- repeated batched quantile queries were faster in **12/12** cells, by
+  **1.27×–1.37×**;
+- serialized footprint stayed within **-3.0% to +2.5%** of Apache, depending on the cell;
+- worst observed rank error was lower for kll-sketch in 3/12 cells and for Apache in
+  9/12; with three trials per cell this is noisy, and the matrix is not evidence of
+  accuracy dominance by either implementation.
 
 Sharded merge scaling at `N=250,000`, `k=200` showed the trade-off directly:
 
 | Shards | kll-sketch | Apache KLL | kll-sketch / Apache speed |
 | ---: | ---: | ---: | ---: |
-| 2 | 7.89 µs | 8.21 µs | **1.041×** |
-| 4 | 20.77 µs | **19.22 µs** | **0.925×** |
-| 8 | **42.31 µs** | 50.10 µs | **1.184×** |
-| 16 | **77.65 µs** | 85.28 µs | **1.098×** |
-| 32 | **142.54 µs** | 155.42 µs | **1.090×** |
+| 2 | 4.31 µs | 4.31 µs | 0.999× (parity) |
+| 4 | 11.99 µs | **10.31 µs** | **0.860×** |
+| 8 | **24.43 µs** | 27.70 µs | **1.134×** |
+| 16 | **44.44 µs** | 48.44 µs | **1.090×** |
+| 32 | **81.28 µs** | 91.15 µs | **1.121×** |
 
 So the defensible release claim is intentionally bounded: **on the tested runner and
-workloads, kll-sketch 3.2 was consistently faster for repeated batched quantile queries,
-usually faster for ingestion, and faster for four of five measured shard counts; Apache
-won the 4-shard merge point.** Serialized footprint and stochastic rank error were
-competitive rather than uniformly superior.
+workloads, kll-sketch was consistently faster for repeated batched quantile queries
+(about 1.3–1.4×), usually faster for ingestion, and faster for three of five measured
+shard counts; Apache won the 4-shard merge point and 2 shards was a tie.** Serialized
+footprint and stochastic rank error were competitive rather than uniformly superior.
 
 Reproduce the focused evidence:
 
