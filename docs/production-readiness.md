@@ -18,9 +18,15 @@ run does not certify later commits.
 
 ## Packaging gates
 
-- the default wheel is `py3-none-any` and contains no native/build/test sources;
-- a native wheel can be built explicitly and contains only the compiled extension plus
-  runtime package files;
+- the pure wheel is `py3-none-any`, contains no native/build/test sources, and is
+  published as the universal fallback;
+- native wheels for CPython 3.10–3.14 on Linux (glibc/musl, x86_64/aarch64), Windows
+  x86_64, and macOS (x86_64/arm64) are built from the release tag by
+  `.github/workflows/wheels.yml`, repaired, tested against the installed wheel with the
+  native backend required, and contain only the compiled extension plus runtime
+  package files;
+- the publish job refuses to upload unless the sdist, pure wheel, and manylinux,
+  musllinux, Windows, and macOS native wheels are all present for the tagged version;
 - source distribution contains the C++ sources required for an explicit native build;
 - pure wheel and sdist install/smoke tests run outside the source checkout;
 - `pip --no-index .` works for the dependency-free pure source install;
@@ -56,4 +62,5 @@ run does not certify later commits.
 - `.github/workflows/performance-regression.yml` — same-process native performance gate;
 - `.github/workflows/benchmark-matrix.yml` — Apache KLL matrix/scaling evidence;
 - `.github/workflows/release-artifacts.yml` — exact release artifact verification;
+- `.github/workflows/wheels.yml` — native wheel build/repair/test matrix;
 - `.github/workflows/publish-pypi.yml` — OIDC-gated PyPI publication.

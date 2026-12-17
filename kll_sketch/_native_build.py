@@ -57,6 +57,12 @@ def _unix_command(target: Path) -> list[str]:
     ]
     if sys.platform == "darwin":
         command.extend(["-undefined", "dynamic_lookup"])
+        # Wheel builders (cibuildwheel, pip) select the macOS target
+        # architecture through ARCHFLAGS; honour it so the compiled extension
+        # matches the wheel's platform tag.
+        archflags = os.environ.get("ARCHFLAGS")
+        if archflags:
+            command[1:1] = shlex.split(archflags)
     extra = os.environ.get("KLL_SKETCH_NATIVE_CXXFLAGS")
     if extra:
         command[1:1] = shlex.split(extra)

@@ -16,6 +16,12 @@ Install the current public release from [PyPI](https://pypi.org/project/kll-sket
 pip install kll-sketch
 ```
 
+Starting with the next release, PyPI also carries prebuilt native wheels for CPython
+3.10–3.14 on Linux (x86_64/aarch64, glibc and musl), Windows x86_64, and macOS
+(Intel and Apple silicon), so `pip install` gets the C++ backend with no compiler on
+those platforms. Everywhere else, pip falls back to the pure-Python wheel. Check which
+backend you have with `kll_sketch.native_backend_info()`.
+
 ## Highlights
 
 - deterministic SplitMix64 compaction with seeded reproducibility;
@@ -210,6 +216,10 @@ Or build an explicit platform-local native wheel:
 ```bash
 python -m pip wheel . --config-settings native=true
 ```
+
+Release native wheels are built, repaired, and tested by
+`.github/workflows/wheels.yml` (cibuildwheel); the test step fails unless the installed
+wheel actually loads the native backend.
 
 A C++17 compiler and Python development headers are required for native compilation.
 Runtime native wheels exclude native implementation sources/build helpers; the source

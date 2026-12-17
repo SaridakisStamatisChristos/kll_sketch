@@ -89,8 +89,14 @@ jobs:
           name: pypi-distributions
           path: dist/
 
+  native-wheels:
+    # Platform wheels with the compiled C++ backend, built and tested from the
+    # release tag. The pure wheel above stays as the fallback for platforms and
+    # interpreters without a native wheel.
+    uses: ./.github/workflows/wheels.yml
+
   publish:
-    needs: build
+    needs: [build, native-wheels]
     runs-on: ubuntu-24.04
     environment:
       name: pypi
@@ -101,5 +107,29 @@ jobs:
         with:
           name: pypi-distributions
           path: dist/
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: cibw-wheels-*
+          path: dist/
+          merge-multiple: true
+      - name: Verify the release set
+        run: |
+          python3 - <<'PY'
+          import os
+          from pathlib import Path
+
+          version = os.environ["GITHUB_REF_NAME"].removeprefix("v")
+          dist = Path("dist")
+          files = sorted(p.name for p in dist.iterdir())
+          print("\n".join(files))
+          assert f"kll_sketch-{version}.tar.gz" in files, "missing sdist"
+          assert f"kll_sketch-{version}-py3-none-any.whl" in files, "missing pure fallback wheel"
+          native = [f for f in files if f.endswith(".whl") and "-py3-none-any" not in f]
+          assert native, "no native wheels"
+          for platform in ("manylinux", "musllinux", "win_amd64", "macosx"):
+              assert any(platform in f for f in native), f"no {platform} wheels"
+          bad = [f for f in files if not f.startswith(f"kll_sketch-{version}")]
+          assert not bad, f"artifacts from another version: {bad}"
+          PY
       - name: Publish with PyPI Trusted Publishing
         uses: pypa/gh-action-pypi-publish@release/v1
