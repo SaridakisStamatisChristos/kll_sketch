@@ -1,6 +1,15 @@
 # Changelog
 
-## Unreleased
+## 3.2.3
+
+### Packaging
+
+- PyPI releases now include prebuilt native wheels (cibuildwheel) for CPython 3.10–3.14
+  on Linux x86_64/aarch64 (manylinux and musllinux), Windows x86_64, and macOS
+  x86_64/arm64. Each wheel is tested after installation with the native backend
+  required. The pure `py3-none-any` wheel and the sdist remain as fallbacks.
+- The macOS native build honours `ARCHFLAGS`; MSVC link byproducts are no longer
+  packaged into Windows wheels.
 
 ### Fixes
 
