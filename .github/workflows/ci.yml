@@ -2,9 +2,17 @@ name: CI
 
 on:
   push:
-    branches: ["**"]
+    branches: [main]
   pull_request:
     branches: ["**"]
+
+# Pull-request commits are tested once (by the pull_request run) instead of twice,
+# and a newer commit on the same branch cancels the older run. This keeps macOS
+# demand within the hosted-runner concurrency limit; jobs that wait too long for a
+# macOS runner are otherwise cancelled.
+concurrency:
+  group: ci-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
   contents: read
