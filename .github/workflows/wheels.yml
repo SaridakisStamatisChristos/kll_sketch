@@ -59,6 +59,10 @@ jobs:
             && pytest -q -p no:cacheprovider {project}/kll_sketch/tests
             --ignore={project}/kll_sketch/tests/test_build_backend.py
 
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+
       - name: Verify wheel contents
         shell: bash
         run: |
