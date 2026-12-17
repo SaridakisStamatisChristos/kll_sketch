@@ -80,17 +80,18 @@ jobs:
       - name: Run full suite with native dispatch
         run: python -m pytest -q kll_sketch/tests
 
-  # macOS jobs run in their own jobs, at most two at a time and one job after the
-  # other. Hosted macOS runners are scarce; requesting ~10 at once left jobs waiting
-  # until they were cancelled without ever starting. Jobs held back by max-parallel
-  # wait in the scheduler instead and start as runners free up.
+  # macOS jobs run in their own jobs, at most two at a time, on the Intel image.
+  # GitHub's macOS arm64 pool is capacity-constrained: jobs there were repeatedly
+  # cancelled with "The job was not acquired by Runner of type hosted even after
+  # multiple attempts". Apple-silicon builds are still compiled and fully tested by
+  # .github/workflows/wheels.yml on every package change and every release.
   test-macos:
     name: test-${{ matrix.os }}-py${{ matrix.python-version }}
     strategy:
       fail-fast: false
       max-parallel: 2
       matrix:
-        os: [macos-15]
+        os: [macos-15-intel]
         python-version: ["3.10", "3.11", "3.12", "3.13", "3.14", "3.15"]
     runs-on: ${{ matrix.os }}
     steps:
@@ -126,7 +127,7 @@ jobs:
       fail-fast: false
       max-parallel: 2
       matrix:
-        os: [macos-15]
+        os: [macos-15-intel]
         python-version: ["3.10", "3.13", "3.14", "3.15"]
     runs-on: ${{ matrix.os }}
     steps:
