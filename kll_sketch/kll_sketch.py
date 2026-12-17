@@ -19,6 +19,7 @@ from __future__ import annotations
 
 from bisect import bisect_left, bisect_right
 import math
+import operator
 import struct
 from typing import Iterable, List, Optional, Sequence, Tuple
 import zlib
@@ -182,6 +183,22 @@ class KLL:
         other._generation = self._generation
         other._compaction_count = self._compaction_count
         return other
+
+    def __copy__(self) -> "KLL":
+        # A shallow slot copy would share level lists (and, with the native
+        # backend, the resident C++ state), so mutating the copy would corrupt
+        # the original. Copies are always independent.
+        return self.copy()
+
+    def __deepcopy__(self, memo: dict) -> "KLL":
+        other = self.copy()
+        memo[id(self)] = other
+        return other
+
+    def __reduce__(self):
+        # Pickle through the strict, checksummed KLL2 format so pickling works
+        # identically with and without the native backend.
+        return (type(self).from_bytes, (self.to_bytes(),))
 
     # ------------------------------------------------------------------
     # Ingestion
@@ -723,6 +740,17 @@ class KLL:
 
     @staticmethod
     def _coerce_weight(weight: float) -> int:
+        if not isinstance(weight, bool):
+            try:
+                exact = operator.index(weight)
+            except TypeError:
+                pass
+            else:
+                # Integers (including NumPy integers) are taken exactly; going
+                # through float would silently round weights above 2**53.
+                if exact <= 0:
+                    raise ValueError("weight must be > 0")
+                return exact
         try:
             value = float(weight)
         except (TypeError, ValueError) as exc:
