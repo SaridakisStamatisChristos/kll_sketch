@@ -23,7 +23,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, macos-15, windows-latest]
+        os: [ubuntu-latest, windows-latest]
         python-version: ["3.10", "3.11", "3.12", "3.13", "3.14", "3.15"]
     runs-on: ${{ matrix.os }}
     steps:
@@ -57,7 +57,77 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, macos-15, windows-latest]
+        os: [ubuntu-latest, windows-latest]
+        python-version: ["3.10", "3.13", "3.14", "3.15"]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+      - name: Configure MSVC
+        if: runner.os == 'Windows'
+        uses: ilammy/msvc-dev-cmd@v1
+      - name: Install test dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r kll_sketch/requirements-test.txt
+      - name: Build native extension in place
+        run: python -m kll_sketch._native_build
+      - name: Native diagnostics
+        run: |
+          python -c "from kll_sketch import native_backend_info; info=native_backend_info(); print(info); assert info['available'] and info['enabled']"
+      - name: Run full suite with native dispatch
+        run: python -m pytest -q kll_sketch/tests
+
+  # macOS jobs run in their own jobs, at most two at a time, on the Intel image.
+  # GitHub's macOS arm64 pool is capacity-constrained: jobs there were repeatedly
+  # cancelled with "The job was not acquired by Runner of type hosted even after
+  # multiple attempts". Apple-silicon builds are still compiled and fully tested by
+  # .github/workflows/wheels.yml on every package change and every release.
+  test-macos:
+    name: test-${{ matrix.os }}-py${{ matrix.python-version }}
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        os: [macos-15-intel]
+        python-version: ["3.10", "3.11", "3.12", "3.13", "3.14", "3.15"]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+      - name: Install test dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r kll_sketch/requirements-test.txt
+      - name: Compile runtime
+        run: python -m compileall -q kll_sketch
+      - name: Run tests with coverage
+        env:
+          KLL_SKETCH_DISABLE_NATIVE: "1"
+        run: >-
+          python -m pytest -q kll_sketch/tests
+          --cov=kll_sketch
+          --cov-report=term-missing
+          --cov-report=xml
+      - name: Upload coverage XML
+        if: matrix.os == 'ubuntu-latest' && matrix.python-version == '3.13'
+        uses: actions/upload-artifact@v4
+        with:
+          name: coverage-xml
+          path: coverage.xml
+
+  native-test-macos:
+    needs: test-macos
+    name: native-${{ matrix.os }}-py${{ matrix.python-version }}
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        os: [macos-15-intel]
         python-version: ["3.10", "3.13", "3.14", "3.15"]
     runs-on: ${{ matrix.os }}
     steps:
@@ -82,7 +152,7 @@ jobs:
 
   package:
     runs-on: ubuntu-latest
-    needs: test
+    needs: [test, test-macos]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -148,7 +218,7 @@ jobs:
 
   native-package:
     runs-on: ubuntu-latest
-    needs: native-test
+    needs: [native-test, native-test-macos]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -203,7 +273,7 @@ jobs:
 
   offline-install:
     runs-on: ubuntu-latest
-    needs: test
+    needs: [test, test-macos]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -229,7 +299,7 @@ jobs:
 
   benchmark-smoke:
     runs-on: ubuntu-latest
-    needs: test
+    needs: [test, test-macos]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -255,7 +325,7 @@ jobs:
 
   native-benchmark:
     runs-on: ubuntu-latest
-    needs: native-test
+    needs: [native-test, native-test-macos]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
