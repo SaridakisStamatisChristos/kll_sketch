@@ -1,0 +1,87 @@
+name: Native wheels
+
+# Builds, repairs, and tests CPython/platform native wheels with cibuildwheel.
+# Runs on pull requests that touch the package, on demand, and as a reusable
+# workflow from publish-pypi.yml so released wheels come from the release tag.
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "kll_sketch/**"
+      - "pyproject.toml"
+      - ".github/workflows/wheels.yml"
+  workflow_dispatch:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  build-wheels:
+    name: ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        # Every target builds on a runner of its own architecture, so no wheel
+        # is cross-compiled and every wheel is tested on matching hardware.
+        os:
+          - ubuntu-24.04
+          - ubuntu-24.04-arm
+          - windows-2025
+          - macos-15-intel
+          - macos-15
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Put MSVC on PATH (Windows)
+        if: runner.os == 'Windows'
+        uses: ilammy/msvc-dev-cmd@v1
+        with:
+          arch: x64
+
+      - uses: pypa/cibuildwheel@v4.3.1
+        env:
+          # The self-hosted backend builds the C++ extension when this is set.
+          CIBW_ENVIRONMENT: KLL_SKETCH_BUILD_NATIVE=1
+          # Supported CPython versions only; free-threaded builds are not yet
+          # supported by the extension.
+          CIBW_BUILD: "cp310-* cp311-* cp312-* cp313-* cp314-*"
+          CIBW_SKIP: "cp31?t-* *-win32 *_i686 *-win_arm64"
+          CIBW_TEST_REQUIRES: pytest hypothesis
+          # Fail unless the installed wheel really loads the native backend,
+          # then run the full suite against the installed package.
+          # test_build_backend.py exercises the source-tree build backend,
+          # which wheels intentionally do not ship.
+          CIBW_TEST_COMMAND: >-
+            python -c "import kll_sketch as k; info = k.native_backend_info(); print(info, k.__file__); assert info['available'] and info['enabled'] and info['persistent_state'], info"
+            && pytest -q -p no:cacheprovider {project}/kll_sketch/tests
+            --ignore={project}/kll_sketch/tests/test_build_backend.py
+
+      - name: Verify wheel contents
+        shell: bash
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          from zipfile import ZipFile
+
+          wheels = sorted(Path("wheelhouse").glob("*.whl"))
+          assert wheels, "cibuildwheel produced no wheels"
+          for wheel in wheels:
+              assert "-py3-none-any" not in wheel.name, wheel.name
+              with ZipFile(wheel) as zf:
+                  names = zf.namelist()
+              extensions = [n for n in names if n.startswith("kll_sketch/_native") and n.endswith((".so", ".pyd"))]
+              assert len(extensions) == 1, (wheel.name, extensions)
+              forbidden = [n for n in names if n.endswith((".cpp", ".inc", ".lib", ".exp", ".obj"))
+                           or "/tests/" in n or n.endswith(("_build_backend.py", "_native_build.py", "_metadata.py"))]
+              assert not forbidden, (wheel.name, forbidden)
+              print("ok", wheel.name)
+          PY
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: cibw-wheels-${{ matrix.os }}
+          path: wheelhouse/*.whl
+          if-no-files-found: error

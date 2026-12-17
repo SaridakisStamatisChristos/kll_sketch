@@ -150,6 +150,11 @@ def build_wheel(
             from ._native_build import build_native
 
             build_native(package_root)
+            # MSVC /LD leaves the import library and export file next to the
+            # extension; they are link-time byproducts, not runtime files.
+            for leftover in package_root.glob("_native*"):
+                if leftover.suffix.lower() in {".lib", ".exp", ".obj", ".pdb"}:
+                    leftover.unlink()
         dist_info = wheel_root / _DIST_INFO
         _write_metadata(dist_info, tag=tag, pure=not native)
         _write_record(dist_info, wheel_root)

@@ -131,7 +131,7 @@ The in-tree builder invokes the platform compiler directly using Python `sysconf
 
 No pybind11, Cython, setuptools, Meson, scikit-build, or NumPy is required by the package or native build driver.
 
-Default wheels are `py3-none-any`. Explicit native wheels are CPython/platform tagged and contain the compiled extension but intentionally exclude `_native*.cpp`, `_native*.inc`, and `_native_build.py`. Source distributions retain the implementation/build sources.
+The pure wheel is `py3-none-any`. Release builds also publish CPython/platform native wheels built by `.github/workflows/wheels.yml`; on macOS the build honours `ARCHFLAGS`, and MSVC link byproducts (`.lib`/`.exp`) are stripped from Windows wheels. Native wheels are CPython/platform tagged and contain the compiled extension but intentionally exclude `_native*.cpp`, `_native*.inc`, and `_native_build.py`. Source distributions retain the implementation/build sources.
 
 ## Differential validation
 
