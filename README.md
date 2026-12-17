@@ -4,9 +4,10 @@ A high-integrity, mergeable **KLL quantile sketch** for Python with reproducible
 randomness, exact extrema, strict versioned serialization, rank-space validation, zero
 runtime dependencies, and an optional **resident C++17 / SIMD acceleration backend**.
 
-Version **3.2.2** is a packaging-only correction over 3.2.1. It keeps the public `KLL`
-API and `KLL2` wire format stable, retains standards-required `PKG-INFO` metadata in
-source distributions, and stores the declared license at the standardized wheel path.
+Version **3.2.3** is the first release with prebuilt native wheels on PyPI, so
+`pip install kll-sketch` gets the C++ backend on mainstream platforms. It also fixes
+native `min_k` inheritance, `copy`/`deepcopy`/`pickle`, and exact large integer weights.
+The public `KLL` API and `KLL2` wire format are unchanged.
 Pure Python remains the canonical semantic reference/fallback: removing or disabling
 the extension changes performance, not the public contract.
 
@@ -16,7 +17,7 @@ Install the current public release from [PyPI](https://pypi.org/project/kll-sket
 pip install kll-sketch
 ```
 
-Starting with the next release, PyPI also carries prebuilt native wheels for CPython
+Since 3.2.3, PyPI also carries prebuilt native wheels for CPython
 3.10–3.14 on Linux (x86_64/aarch64, glibc and musl), Windows x86_64, and macOS
 (Intel and Apple silicon), so `pip install` gets the C++ backend with no compiler on
 those platforms. Everywhere else, pip falls back to the pure-Python wheel. Check which
@@ -103,7 +104,7 @@ restored = KLL.from_bytes(blob)
 assert restored.to_bytes() == blob
 ```
 
-Version 3.2.2 does **not** introduce a new serialization format.
+Version 3.2.3 does **not** introduce a new serialization format.
 
 ## Public API
 
@@ -201,7 +202,7 @@ Build the default universal wheel:
 
 ```bash
 python -m pip wheel .
-# kll_sketch-3.2.2-py3-none-any.whl
+# kll_sketch-3.2.3-py3-none-any.whl
 ```
 
 Build the optional native extension in a checkout:
@@ -347,6 +348,7 @@ different compaction history from replaying an expanded interleaved stream.
 - Security model/reporting: [`SECURITY.md`](SECURITY.md)
 - Contribution/benchmark rules: [`CONTRIBUTING.md`](CONTRIBUTING.md)
 - Citation metadata: [`CITATION.cff`](CITATION.cff)
+- v3.2.3 release notes: [`docs/release-notes-v3.2.3.md`](docs/release-notes-v3.2.3.md)
 - v3.2.2 release notes: [`docs/release-notes-v3.2.2.md`](docs/release-notes-v3.2.2.md)
 - v3.2.1 release notes: [`docs/release-notes-v3.2.1.md`](docs/release-notes-v3.2.1.md)
 - v3.2.0 release notes: [`docs/release-notes-v3.2.0.md`](docs/release-notes-v3.2.0.md)
@@ -354,18 +356,18 @@ different compaction history from replaying an expanded interleaved stream.
 `CITATION.cff` intentionally contains no DOI until a real archival DOI exists. The
 repository is prepared for a Zenodo archive of the tagged GitHub release.
 
-## Compatibility notes for 3.2.2
+## Compatibility notes for 3.2.3
 
 - Python 3.10+ remains supported.
 - `KLLSketch is KLL` remains true.
 - KLL2 serialization is unchanged and KLL1 remains readable.
-- deterministic seeded semantics and Python/native parity are preserved.
+- deterministic seeded semantics and Python/native parity are preserved; a native
+  `min_k` inheritance divergence is fixed.
 - native acceleration is optional; unsupported inputs route through canonical fallback.
-- the canonical distribution remains the pure `py3-none-any` wheel plus source
-  distribution; native builds remain explicit.
-- source distributions now include standards-compliant root `PKG-INFO` metadata.
-- wheels store the declared license at `.dist-info/licenses/LICENSE`, matching Core
-  Metadata 2.4 and PyPI validation requirements.
+- PyPI now carries CPython 3.10–3.14 native wheels for Linux, Windows, and macOS; the
+  pure `py3-none-any` wheel and the source distribution remain as fallbacks.
+- `copy.copy`, `copy.deepcopy`, and `pickle` produce independent copies on both backends.
+- integer weights are taken exactly, including weights above `2**53`.
 
 ## References
 
