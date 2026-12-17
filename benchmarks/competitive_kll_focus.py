@@ -92,10 +92,10 @@ def bench_one(data: np.ndarray, k: int, seed: int, trials: int, query_loops: int
                 sk = kll_doubles_sketch(k)
                 sk.update(data)
                 elapsed = (time.perf_counter_ns() - t0) / 1e9
-                estimates = [float(x) for x in sk.get_quantiles(list(QS))]
+                estimates = [float(x) for x in sk.get_quantiles(QS)]
                 t0 = time.perf_counter_ns()
                 for _ in range(query_loops):
-                    sk.get_quantiles(list(QS))
+                    sk.get_quantiles(QS)
                 query_us = (time.perf_counter_ns() - t0) / query_loops / 1e3
                 size = len(sk.serialize())
             err = max(rank_error(ordered, x, q) for x, q in zip(estimates, QS))
