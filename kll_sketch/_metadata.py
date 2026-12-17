@@ -16,7 +16,7 @@ class Author:
 
 PROJECT_METADATA: Mapping[str, object] = {
     "name": "kll-sketch",
-    "version": "3.2.3",
+    "version": "3.2.4",
     "summary": "High-integrity KLL streaming quantile sketch with optional resident C++17 and SIMD acceleration",
     "readme": {"path": _PROJECT_ROOT / "README.md", "content_type": "text/markdown"},
     "requires_python": ">=3.10",
@@ -34,6 +34,7 @@ PROJECT_METADATA: Mapping[str, object] = {
         "Programming Language :: Python :: 3.12",
         "Programming Language :: Python :: 3.13",
         "Programming Language :: Python :: 3.14",
+        "Programming Language :: Python :: 3.15",
         "Programming Language :: C++",
         "Operating System :: OS Independent",
         "Topic :: Scientific/Engineering :: Information Analysis",
@@ -50,6 +51,6 @@ PROJECT_METADATA: Mapping[str, object] = {
     },
 }
 
-SUPPORTED_PYTHON_VERSIONS: List[str] = ["3.10", "3.11", "3.12", "3.13", "3.14"]
+SUPPORTED_PYTHON_VERSIONS: List[str] = ["3.10", "3.11", "3.12", "3.13", "3.14", "3.15"]
 SUPPORTED_PLATFORMS: List[str] = ["Linux", "macOS", "Windows"]
 __version__ = str(PROJECT_METADATA["version"])

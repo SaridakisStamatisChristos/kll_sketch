@@ -8,7 +8,7 @@ run does not certify later commits.
 
 - unit, property, fallback, and malformed-input tests pass;
 - branch-aware runtime coverage remains at least 90%;
-- pure Python is tested on Linux/macOS/Windows across Python 3.10–3.14;
+- pure Python is tested on Linux/macOS/Windows across Python 3.10–3.15;
 - native C++ is tested on all three operating systems on representative supported Python
   versions;
 - native and Python execution retain exact seeded-state/KLL2 parity on covered paths;
@@ -20,7 +20,7 @@ run does not certify later commits.
 
 - the pure wheel is `py3-none-any`, contains no native/build/test sources, and is
   published as the universal fallback;
-- native wheels for CPython 3.10–3.14 on Linux (glibc/musl, x86_64/aarch64), Windows
+- native wheels for CPython 3.10–3.15 on Linux (glibc/musl, x86_64/aarch64), Windows
   x86_64, and macOS (x86_64/arm64) are built from the release tag by
   `.github/workflows/wheels.yml`, repaired, tested against the installed wheel with the
   native backend required, and contain only the compiled extension plus runtime

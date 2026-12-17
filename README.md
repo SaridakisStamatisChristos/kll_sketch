@@ -4,10 +4,11 @@ A high-integrity, mergeable **KLL quantile sketch** for Python with reproducible
 randomness, exact extrema, strict versioned serialization, rank-space validation, zero
 runtime dependencies, and an optional **resident C++17 / SIMD acceleration backend**.
 
-Version **3.2.3** is the first release with prebuilt native wheels on PyPI, so
-`pip install kll-sketch` gets the C++ backend on mainstream platforms. It also fixes
-native `min_k` inheritance, `copy`/`deepcopy`/`pickle`, and exact large integer weights.
-The public `KLL` API and `KLL2` wire format are unchanged.
+Version **3.2.4** adds native wheels for Python 3.15, rejects text such as `"3.5"`
+where numbers are expected, makes `validate()` work under `python -O`, and publishes
+fair, re-measured Apache benchmark figures. Since 3.2.3, `pip install kll-sketch` gets
+the prebuilt C++ backend on mainstream platforms. The public `KLL` API and `KLL2` wire
+format are unchanged.
 Pure Python remains the canonical semantic reference/fallback: removing or disabling
 the extension changes performance, not the public contract.
 
@@ -18,7 +19,7 @@ pip install kll-sketch
 ```
 
 Since 3.2.3, PyPI also carries prebuilt native wheels for CPython
-3.10–3.14 on Linux (x86_64/aarch64, glibc and musl), Windows x86_64, and macOS
+3.10–3.15 on Linux (x86_64/aarch64, glibc and musl), Windows x86_64, and macOS
 (Intel and Apple silicon), so `pip install` gets the C++ backend with no compiler on
 those platforms. Everywhere else, pip falls back to the pure-Python wheel. Check which
 backend you have with `kll_sketch.native_backend_info()`.
@@ -35,7 +36,7 @@ backend you have with `kll_sketch.native_backend_info()`.
 - direct CPython C-level hot query/merge dispatch with canonical fallbacks;
 - runtime-dispatched AVX2 finite/extrema scanning on supported GCC/Clang x86 builds;
 - deterministic, byte-for-byte Python/native KLL2 parity tests;
-- pure Python support on Python 3.10–3.14 across Linux, macOS, and Windows;
+- pure Python support on Python 3.10–3.15 across Linux, macOS, and Windows;
 - self-hosted PEP 517 build backend with no runtime dependency and no third-party native
   build framework.
 
@@ -104,7 +105,7 @@ restored = KLL.from_bytes(blob)
 assert restored.to_bytes() == blob
 ```
 
-Version 3.2.3 does **not** introduce a new serialization format.
+Version 3.2.4 does **not** introduce a new serialization format.
 
 ## Public API
 
@@ -202,7 +203,7 @@ Build the default universal wheel:
 
 ```bash
 python -m pip wheel .
-# kll_sketch-3.2.3-py3-none-any.whl
+# kll_sketch-3.2.4-py3-none-any.whl
 ```
 
 Build the optional native extension in a checkout:
@@ -328,7 +329,7 @@ python -m pytest -q kll_sketch/tests --cov=kll_sketch --cov-report=term-missing
 
 The release validation surface includes:
 
-- pure Python: Linux/macOS/Windows × Python 3.10–3.14;
+- pure Python: Linux/macOS/Windows × Python 3.10–3.15;
 - native C++: Linux/macOS/Windows on representative supported versions;
 - native/Python byte-level state parity and deterministic RNG evolution;
 - strict KLL1/KLL2 serialization and hostile-input behavior;
@@ -354,6 +355,7 @@ different compaction history from replaying an expanded interleaved stream.
 - Security model/reporting: [`SECURITY.md`](SECURITY.md)
 - Contribution/benchmark rules: [`CONTRIBUTING.md`](CONTRIBUTING.md)
 - Citation metadata: [`CITATION.cff`](CITATION.cff)
+- v3.2.4 release notes: [`docs/release-notes-v3.2.4.md`](docs/release-notes-v3.2.4.md)
 - v3.2.3 release notes: [`docs/release-notes-v3.2.3.md`](docs/release-notes-v3.2.3.md)
 - v3.2.2 release notes: [`docs/release-notes-v3.2.2.md`](docs/release-notes-v3.2.2.md)
 - v3.2.1 release notes: [`docs/release-notes-v3.2.1.md`](docs/release-notes-v3.2.1.md)
@@ -362,18 +364,22 @@ different compaction history from replaying an expanded interleaved stream.
 `CITATION.cff` intentionally contains no DOI until a real archival DOI exists. The
 repository is prepared for a Zenodo archive of the tagged GitHub release.
 
-## Compatibility notes for 3.2.3
+## Compatibility notes for 3.2.4
 
-- Python 3.10+ remains supported.
+- Python 3.10–3.15 are supported; 3.15 is new in this release.
 - `KLLSketch is KLL` remains true.
 - KLL2 serialization is unchanged and KLL1 remains readable.
-- deterministic seeded semantics and Python/native parity are preserved; a native
-  `min_k` inheritance divergence is fixed.
+- deterministic seeded semantics and Python/native parity are preserved.
 - native acceleration is optional; unsupported inputs route through canonical fallback.
-- PyPI now carries CPython 3.10–3.14 native wheels for Linux, Windows, and macOS; the
-  pure `py3-none-any` wheel and the source distribution remain as fallbacks.
-- `copy.copy`, `copy.deepcopy`, and `pickle` produce independent copies on both backends.
-- integer weights are taken exactly, including weights above `2**53`.
+- PyPI carries CPython 3.10–3.15 native wheels for Linux, Windows, and macOS; the pure
+  `py3-none-any` wheel and the source distribution remain as fallbacks.
+- **behaviour change:** `str`, `bytes`, and `bytearray` values, weights, and
+  probabilities now raise `TypeError`. Previously `add("3.5")` was parsed as `3.5`.
+  Convert text explicitly with `float(...)` if you relied on that.
+- `validate()` raises `AssertionError` with a message when an invariant fails, including
+  under `python -O`.
+- `copy.copy`, `copy.deepcopy`, and `pickle` produce independent copies on both backends
+  (since 3.2.3); integer weights are exact, including above `2**53`.
 
 ## References
 
