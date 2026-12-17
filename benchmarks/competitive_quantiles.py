@@ -188,7 +188,7 @@ def implementations(k: int, seed: int, dd_rel: float) -> list[Impl]:
             "apache-kll-double",
             f"k={k}",
             apkll_build,
-            lambda sk, qs: [float(x) for x in sk.get_quantiles(list(qs))],
+            lambda sk, qs: [float(x) for x in sk.get_quantiles(qs)],
             apkll_empty,
             lambda dst, src: dst.merge(src),
             lambda sk: (len(sk.serialize()), "official"),

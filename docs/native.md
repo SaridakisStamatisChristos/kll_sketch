@@ -141,13 +141,15 @@ Native CI compares resident and pure execution using identical seeds and input s
 
 `benchmarks/competitive_kll_focus.py` compares public KLL APIs against Apache DataSketches KLL on the same process/runner. `benchmarks/competitive_kll_cold_merge.py` isolates fresh-destination eight-way merge with 31 paired trials, 128 fresh destinations per trial, and alternating implementation order. `benchmarks/competitive_quantiles.py` provides the broader ecosystem comparison.
 
-## v3.2 performance snapshot
+## v3.2.3 performance snapshot
 
-On a retained GitHub-hosted Ubuntu 24.04 / CPython 3.13.15 focused gate (`N=250000`, `k=200`, seven distributions, eight shards), the native engine measured:
+On a GitHub-hosted Ubuntu 24.04 / CPython 3.13.18 focused gate (`N=250000`, `k=200`, seven distributions, eight shards), the native engine measured:
 
-- 30.81M updates/s versus 29.62M/s for Apache KLL;
-- 0.362 us versus 0.541 us for the repeated batched quantile set;
-- 43.92 us versus 47.86 us for repeated eight-way merge.
+- 39.48M updates/s versus 38.36M/s for Apache KLL (1.029×);
+- 0.249 us versus 0.340 us for the repeated batched quantile set (1.365×), with both implementations given the identical prebuilt quantile tuple;
+- 33.53 us versus 36.48 us for repeated eight-way merge (1.088×).
+
+The v3.2.0 snapshot reported 1.493× for queries; that benchmark rebuilt Apache's query list inside the timed loop and overstated the ratio.
 
 The robust fresh-destination merge gate measured 32.61 us median for `kll-sketch` versus 34.31 us for Apache, with `kll-sketch` winning 30 of 31 paired trials.
 
