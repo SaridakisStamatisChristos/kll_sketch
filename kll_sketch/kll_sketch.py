@@ -30,6 +30,8 @@ SERIAL_FORMAT_VERSION = 2
 LEGACY_SERIAL_FORMAT_MAGIC = b"KLL1"
 
 _U64_MASK = (1 << 64) - 1
+# Text that float() would parse ("3.5", "nan"); never accepted as a number.
+_TEXT_TYPES = (str, bytes, bytearray)
 _SPLITMIX_GAMMA = 0x9E3779B97F4A7C15
 _SPLITMIX_M1 = 0xBF58476D1CE4E5B9
 _SPLITMIX_M2 = 0x94D049BB133111EB
@@ -500,28 +502,47 @@ class KLL:
     # Diagnostics / invariants
     # ------------------------------------------------------------------
     def validate(self) -> None:
-        """Raise ``AssertionError`` if internal representation invariants fail."""
-        assert self._k >= self._MIN_CAPACITY
-        assert self._MIN_CAPACITY <= self._min_k <= self._k
-        assert 1 <= len(self._levels) <= self._MAX_LEVELS
-        assert self._num_retained == sum(len(level) for level in self._levels)
+        """Raise ``AssertionError`` if internal representation invariants fail.
+
+        The checks are explicit, so they also run under ``python -O``.
+        """
+
+        def check(condition: bool, message: str) -> None:
+            if not condition:
+                raise AssertionError(message)
+
+        check(self._k >= self._MIN_CAPACITY, "k below minimum capacity")
+        check(self._MIN_CAPACITY <= self._min_k <= self._k, "min_k out of range")
+        check(1 <= len(self._levels) <= self._MAX_LEVELS, "level count out of range")
+        check(
+            self._num_retained == sum(len(level) for level in self._levels),
+            "num_retained does not match level contents",
+        )
         represented = 0
         for h, level in enumerate(self._levels):
-            weight = 1 << h
-            represented += weight * len(level)
+            represented += (1 << h) * len(level)
             for value in level:
-                assert math.isfinite(value)
-        assert represented == self._n
+                check(math.isfinite(value), f"non-finite retained value at level {h}")
+        check(represented == self._n, "represented mass does not match n")
         if self._n == 0:
-            assert self._min_value is None and self._max_value is None
-            assert self._num_retained == 0
+            check(self._min_value is None and self._max_value is None, "empty sketch has extrema")
+            check(self._num_retained == 0, "empty sketch retains items")
         else:
-            assert self._min_value is not None and self._max_value is not None
-            assert math.isfinite(self._min_value) and math.isfinite(self._max_value)
-            assert self._min_value <= self._max_value
+            check(
+                self._min_value is not None and self._max_value is not None,
+                "non-empty sketch is missing extrema",
+            )
+            check(
+                math.isfinite(self._min_value) and math.isfinite(self._max_value),
+                "non-finite extrema",
+            )
+            check(self._min_value <= self._max_value, "min exceeds max")
             for level in self._levels:
                 for value in level:
-                    assert self._min_value <= value <= self._max_value
+                    check(
+                        self._min_value <= value <= self._max_value,
+                        "retained value outside [min, max]",
+                    )
 
     def debug_state(self) -> dict:
         """Return JSON-friendly structural diagnostics."""
@@ -730,6 +751,10 @@ class KLL:
 
     @staticmethod
     def _coerce_value(value: float) -> float:
+        # float() parses strings ("3.5", "nan", "1e9"); text is not a number,
+        # so reject it rather than silently converting it.
+        if isinstance(value, _TEXT_TYPES):
+            raise TypeError("x must be a real number")
         try:
             out = float(value)
         except (TypeError, ValueError) as exc:
@@ -751,6 +776,8 @@ class KLL:
                 if exact <= 0:
                     raise ValueError("weight must be > 0")
                 return exact
+        if isinstance(weight, _TEXT_TYPES):
+            raise TypeError("weight must be a positive integer")
         try:
             value = float(weight)
         except (TypeError, ValueError) as exc:
@@ -766,6 +793,8 @@ class KLL:
 
     @staticmethod
     def _coerce_probability(value: float, name: str) -> float:
+        if isinstance(value, _TEXT_TYPES):
+            raise TypeError(f"{name} must be a real number")
         try:
             q = float(value)
         except (TypeError, ValueError) as exc:

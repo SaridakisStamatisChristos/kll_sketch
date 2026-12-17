@@ -1,6 +1,26 @@
 # Changelog
 
-## Unreleased
+## 3.2.4
+
+### Behaviour change
+
+- Text is no longer accepted as a number. `str`, `bytes`, and `bytearray` passed as a
+  value (`add`, `extend`, `rank`, `ranks`, `cdf`, `pmf`), a weight, or a probability
+  (`quantile`, `quantiles_at`) now raises `TypeError`. Previously `float()` parsed it, so
+  `add("3.5")` silently added `3.5` and `add("nan")` reached the finiteness check as NaN.
+  An invalid element in `extend` behaves like any other invalid element: the valid
+  prefix is ingested, then `TypeError` is raised, identically on both backends.
+
+### Fixes
+
+- `validate()` uses explicit checks that raise `AssertionError` with a descriptive
+  message. It previously used bare `assert` statements, which `python -O` removes, so
+  it checked nothing in optimized mode.
+
+### Packaging
+
+- Python 3.15 support: CI (pure and native) and native wheels for CPython 3.15 on all
+  wheel platforms; `Programming Language :: Python :: 3.15` classifier.
 
 ### Benchmarks
 

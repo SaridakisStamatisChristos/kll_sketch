@@ -45,9 +45,9 @@ jobs:
         env:
           # The self-hosted backend builds the C++ extension when this is set.
           CIBW_ENVIRONMENT: KLL_SKETCH_BUILD_NATIVE=1
-          # Supported CPython versions only; free-threaded builds are not yet
+          # Supported CPython versions (3.10-3.15) only; free-threaded builds are not yet
           # supported by the extension.
-          CIBW_BUILD: "cp310-* cp311-* cp312-* cp313-* cp314-*"
+          CIBW_BUILD: "cp310-* cp311-* cp312-* cp313-* cp314-* cp315-*"
           CIBW_SKIP: "cp31?t-* *-win32 *_i686 *-win_arm64"
           CIBW_TEST_REQUIRES: pytest hypothesis
           # Fail unless the installed wheel really loads the native backend,
