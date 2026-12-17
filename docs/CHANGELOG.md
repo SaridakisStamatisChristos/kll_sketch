@@ -1,5 +1,21 @@
 # Changelog
 
+## Unreleased
+
+### Fixes
+
+- Native resident merges now re-read the source sketch's `min_k` before inheriting it.
+  Previously a cached value could go stale after a Python-fallback merge (for example a
+  source built from an iterator), so a later merge kept a looser `min_k`, under-reported
+  `normalized_rank_error()`, and serialized bytes that differed from the pure-Python
+  reference.
+- `copy.copy`, `copy.deepcopy`, and `pickle` now produce independent, exact copies on
+  both backends. Previously `copy.copy` shared level lists (pure Python) or the resident
+  C++ state (native), so mutating the copy corrupted the original, and `deepcopy`/`pickle`
+  raised `TypeError` with the native backend. Pickling uses the KLL2 format.
+- Integer weights are now taken exactly. Weights above `2**53` were previously rounded
+  through `float`, silently changing represented mass.
+
 ## 3.2.2
 
 ### Packaging

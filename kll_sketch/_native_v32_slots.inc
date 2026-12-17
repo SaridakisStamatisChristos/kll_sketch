@@ -122,6 +122,13 @@ bool load_min_k_cache_slots_v32(PyObject* owner, SketchState& state) {
     return true;
 }
 
+// See refresh_min_k_cache_v32: the source's Python `_min_k` is authoritative
+// and may have been tightened by a Python fallback merge.
+bool refresh_min_k_cache_slots_v32(PyObject* owner, SketchState& state) {
+    state.min_k_cache = 0ULL;
+    return load_min_k_cache_slots_v32(owner, state);
+}
+
 bool inherit_resident_min_k_slots_v32(
     PyObject* self,
     PyObject* other,
@@ -129,7 +136,7 @@ bool inherit_resident_min_k_slots_v32(
     SketchState& src
 ) {
     if (!(src.n > src.k || src.levels.size() > 1U)) return true;
-    if (!load_min_k_cache_slots_v32(other, src) ||
+    if (!refresh_min_k_cache_slots_v32(other, src) ||
         !load_min_k_cache_slots_v32(self, dst)) return false;
     if (src.min_k_cache >= dst.min_k_cache) return true;
 
@@ -161,7 +168,7 @@ bool inherit_empty_min_k_slots_v32(PyObject* self, PyObject* other, SketchState&
         if (src.min_k_cache == 0ULL) src.min_k_cache = src.k;
         return true;
     }
-    if (!load_min_k_cache_slots_v32(other, src)) return false;
+    if (!refresh_min_k_cache_slots_v32(other, src)) return false;
     if (src.min_k_cache == src.k) return true;
     return set_u64_slot_v32(self, g_slot_min_k_v32, src.min_k_cache);
 }

@@ -43,12 +43,20 @@ bool load_min_k_cache_v32(PyObject* owner, SketchState& state) {
     return true;
 }
 
+// The source's Python `_min_k` is authoritative. It can be tightened by the
+// Python fallback merge without touching the resident cache, so a source is
+// always refreshed before its value is inherited (one attribute read).
+bool refresh_min_k_cache_v32(PyObject* owner, SketchState& state) {
+    state.min_k_cache = 0ULL;
+    return load_min_k_cache_v32(owner, state);
+}
+
 bool inherit_empty_min_k_v32(PyObject* self, PyObject* other, SketchState& src) {
     if (!(src.n > src.k || src.levels.size() > 1U)) {
         if (src.min_k_cache == 0ULL) src.min_k_cache = src.k;
         return true;
     }
-    if (!load_min_k_cache_v32(other, src)) return false;
+    if (!refresh_min_k_cache_v32(other, src)) return false;
     if (src.min_k_cache == src.k) return true;
     return set_u64_attr(self, "_min_k", src.min_k_cache);
 }
@@ -60,7 +68,7 @@ bool inherit_resident_min_k_v32(
     SketchState& src
 ) {
     if (!(src.n > src.k || src.levels.size() > 1U)) return true;
-    if (!load_min_k_cache_v32(other, src) || !load_min_k_cache_v32(self, dst)) return false;
+    if (!refresh_min_k_cache_v32(other, src) || !load_min_k_cache_v32(self, dst)) return false;
     if (src.min_k_cache >= dst.min_k_cache) return true;
 
     PyObject* current_obj = PyObject_GetAttrString(self, "_min_k");
